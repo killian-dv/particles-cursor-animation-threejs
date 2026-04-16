@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import particlesFragmentShader from "./shaders/particles/fragment.glsl";
 import particlesVertexShader from "./shaders/particles/vertex.glsl";
+import "./style.css";
 
 /**
  * Base
