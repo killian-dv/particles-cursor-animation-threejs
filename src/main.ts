@@ -97,6 +97,7 @@ const displacement: {
     new THREE.PlaneGeometry(10, 10),
     new THREE.MeshBasicMaterial({
       color: "#ff0000",
+      side: THREE.DoubleSide,
     }),
   ),
   screenCursor: new THREE.Vector2(9999, 9999),
