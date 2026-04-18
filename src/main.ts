@@ -82,13 +82,31 @@ renderer.setPixelRatio(sizes.pixelRatio);
  */
 const displacement: {
   canvas: HTMLCanvasElement;
-  context: CanvasRenderingContext2D | null;
+  context: CanvasRenderingContext2D;
   glowImage: HTMLImageElement;
+  interactivePlane: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  screenCursor: THREE.Vector2;
+  canvasCursor: THREE.Vector2;
+  raycaster: THREE.Raycaster;
 } = {
   canvas: document.createElement("canvas"),
-  context: null,
+  context: document.createElement("canvas").getContext("2d")!,
   glowImage: new Image(),
+  interactivePlane: new THREE.Mesh(
+    new THREE.PlaneGeometry(10, 10),
+    new THREE.MeshBasicMaterial({
+      color: "#ff0000",
+    }),
+  ),
+  screenCursor: new THREE.Vector2(9999, 9999),
+  canvasCursor: new THREE.Vector2(9999, 9999),
+  raycaster: new THREE.Raycaster(),
 };
+const displacementContext = displacement.canvas.getContext("2d");
+if (!displacementContext) {
+  throw new Error("2D context not available");
+}
+displacement.context = displacementContext;
 // 2d canvas
 displacement.canvas.width = 128;
 displacement.canvas.height = 128;
@@ -101,12 +119,6 @@ displacement.canvas.style.zIndex = "10";
 document.body.append(displacement.canvas);
 
 // context
-const context = displacement.canvas.getContext("2d");
-if (!context) {
-  throw new Error("2D context not available");
-}
-displacement.context = context;
-displacement.context.fillStyle = "#000000";
 displacement.context.fillRect(
   0,
   0,
@@ -116,6 +128,16 @@ displacement.context.fillRect(
 
 // glow image
 displacement.glowImage.src = "./glow.png";
+
+// interactive plane
+displacement.interactivePlane.visible = false;
+scene.add(displacement.interactivePlane);
+
+// coordinates
+window.addEventListener("pointermove", (event) => {
+  displacement.screenCursor.x = (event.clientX / sizes.width) * 2 - 1;
+  displacement.screenCursor.y = -(event.clientY / sizes.height) * 2 + 1;
+});
 
 /**
  * Particles
@@ -144,6 +166,41 @@ scene.add(particles);
 const tick = () => {
   // Update controls
   controls.update();
+
+  // raycast
+  displacement.raycaster.setFromCamera(displacement.screenCursor, camera);
+  const intersections = displacement.raycaster.intersectObject(
+    displacement.interactivePlane,
+  );
+  if (intersections.length > 0) {
+    const uv = intersections[0].uv;
+    if (uv) {
+      displacement.canvasCursor.x = uv.x * displacement.canvas.width;
+      displacement.canvasCursor.y = (1 - uv.y) * displacement.canvas.height;
+    }
+  }
+
+  // draw on canvas
+  // fade out
+  displacement.context.globalCompositeOperation = "source-over";
+  displacement.context.globalAlpha = 0.02;
+  displacement.context.fillRect(
+    0,
+    0,
+    displacement.canvas.width,
+    displacement.canvas.height,
+  );
+  // draw glow
+  const glowSize = displacement.canvas.width * 0.25;
+  displacement.context.globalCompositeOperation = "lighten";
+  displacement.context.globalAlpha = 1;
+  displacement.context.drawImage(
+    displacement.glowImage,
+    displacement.canvasCursor.x - glowSize / 2,
+    displacement.canvasCursor.y - glowSize / 2,
+    glowSize,
+    glowSize,
+  );
 
   // Render
   renderer.render(scene, camera);
