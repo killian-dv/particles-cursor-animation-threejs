@@ -78,6 +78,46 @@ renderer.setSize(sizes.width, sizes.height);
 renderer.setPixelRatio(sizes.pixelRatio);
 
 /**
+ * Displacement
+ */
+const displacement: {
+  canvas: HTMLCanvasElement;
+  context: CanvasRenderingContext2D | null;
+  glowImage: HTMLImageElement;
+} = {
+  canvas: document.createElement("canvas"),
+  context: null,
+  glowImage: new Image(),
+};
+// 2d canvas
+displacement.canvas.width = 128;
+displacement.canvas.height = 128;
+displacement.canvas.style.position = "fixed";
+displacement.canvas.style.width = "256px";
+displacement.canvas.style.height = "256px";
+displacement.canvas.style.top = "0";
+displacement.canvas.style.left = "0";
+displacement.canvas.style.zIndex = "10";
+document.body.append(displacement.canvas);
+
+// context
+const context = displacement.canvas.getContext("2d");
+if (!context) {
+  throw new Error("2D context not available");
+}
+displacement.context = context;
+displacement.context.fillStyle = "#000000";
+displacement.context.fillRect(
+  0,
+  0,
+  displacement.canvas.width,
+  displacement.canvas.height,
+);
+
+// glow image
+displacement.glowImage.src = "./glow.png";
+
+/**
  * Particles
  */
 const particlesGeometry = new THREE.PlaneGeometry(10, 10, 128, 128);
