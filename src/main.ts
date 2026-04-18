@@ -87,6 +87,7 @@ const displacement: {
   interactivePlane: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   screenCursor: THREE.Vector2;
   canvasCursor: THREE.Vector2;
+  canvasCursorPrevious: THREE.Vector2;
   raycaster: THREE.Raycaster;
   texture: THREE.CanvasTexture;
 } = {
@@ -102,6 +103,7 @@ const displacement: {
   ),
   screenCursor: new THREE.Vector2(9999, 9999),
   canvasCursor: new THREE.Vector2(9999, 9999),
+  canvasCursorPrevious: new THREE.Vector2(9999, 9999),
   raycaster: new THREE.Raycaster(),
   texture: new THREE.CanvasTexture(),
 };
@@ -218,10 +220,17 @@ const tick = () => {
     displacement.canvas.width,
     displacement.canvas.height,
   );
+
+  // speed alpha
+  const cursorDistance = displacement.canvasCursor.distanceTo(
+    displacement.canvasCursorPrevious,
+  );
+  displacement.canvasCursorPrevious.copy(displacement.canvasCursor);
+  const alpha = Math.min(cursorDistance * 0.1, 1);
   // draw glow
   const glowSize = displacement.canvas.width * 0.25;
   displacement.context.globalCompositeOperation = "lighten";
-  displacement.context.globalAlpha = 1;
+  displacement.context.globalAlpha = alpha;
   displacement.context.drawImage(
     displacement.glowImage,
     displacement.canvasCursor.x - glowSize / 2,
