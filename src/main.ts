@@ -88,6 +88,7 @@ const displacement: {
   screenCursor: THREE.Vector2;
   canvasCursor: THREE.Vector2;
   raycaster: THREE.Raycaster;
+  texture: THREE.CanvasTexture;
 } = {
   canvas: document.createElement("canvas"),
   context: document.createElement("canvas").getContext("2d")!,
@@ -101,6 +102,7 @@ const displacement: {
   screenCursor: new THREE.Vector2(9999, 9999),
   canvasCursor: new THREE.Vector2(9999, 9999),
   raycaster: new THREE.Raycaster(),
+  texture: new THREE.CanvasTexture(),
 };
 const displacementContext = displacement.canvas.getContext("2d");
 if (!displacementContext) {
@@ -139,10 +141,32 @@ window.addEventListener("pointermove", (event) => {
   displacement.screenCursor.y = -(event.clientY / sizes.height) * 2 + 1;
 });
 
+// texture
+displacement.texture = new THREE.CanvasTexture(displacement.canvas);
+
 /**
  * Particles
  */
 const particlesGeometry = new THREE.PlaneGeometry(10, 10, 128, 128);
+
+const intersitiesArray = new Float32Array(
+  particlesGeometry.attributes.position.count,
+);
+const anglesArray = new Float32Array(
+  particlesGeometry.attributes.position.count,
+);
+for (let i = 0; i < intersitiesArray.length; i++) {
+  intersitiesArray[i] = Math.random();
+  anglesArray[i] = Math.random() * 2 * Math.PI;
+}
+particlesGeometry.setAttribute(
+  "aIntersities",
+  new THREE.BufferAttribute(intersitiesArray, 1),
+);
+particlesGeometry.setAttribute(
+  "aAngle",
+  new THREE.BufferAttribute(anglesArray, 1),
+);
 
 const particlesMaterial = new THREE.ShaderMaterial({
   vertexShader: particlesVertexShader,
@@ -155,6 +179,7 @@ const particlesMaterial = new THREE.ShaderMaterial({
       ),
     ),
     uPictureTexture: new THREE.Uniform(textureLoader.load("./picture-1.png")),
+    uDisplacementTexture: new THREE.Uniform(displacement.texture),
   },
 });
 const particles = new THREE.Points(particlesGeometry, particlesMaterial);
@@ -201,6 +226,9 @@ const tick = () => {
     glowSize,
     glowSize,
   );
+
+  // update texture
+  displacement.texture.needsUpdate = true;
 
   // Render
   renderer.render(scene, camera);
